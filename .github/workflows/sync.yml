@@ -1,0 +1,22 @@
+name: sync
+on:
+  schedule:
+    - cron: "47 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: sync
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 sync.py events.json
+      - name: Save if changed
+        run: |
+          git diff --quiet -- events.json && exit 0
+          git config user.name avizier-bot
+          git config user.email avizier-bot@example.invalid
+          git commit -qm "Update events" -- events.json
+          git push -q || echo "Another sync got there first; the next run will catch up."
